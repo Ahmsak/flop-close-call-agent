@@ -1,0 +1,10 @@
+{
+  "name": "flop-offer-verifier",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Official Sr25519/chain verifier for read-only FLOP Testnet offer discovery.",
+  "dependencies": {
+    "@flop-labs/sdk": "0.15.0",
+    "@polkadot/util-crypto": "^14.0.3"
+  }
+}
