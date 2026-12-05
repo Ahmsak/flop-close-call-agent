@@ -132,3 +132,47 @@ def choose(jobs, model=None):
             fallback = True
     selected = sorted(jobs, key=lambda job: (-amount(job['reward']), job['deadline'], job['id']))[0]
     return selected, 'model_unavailable_fallback' if fallback else 'deterministic_zero_cost'
+
+
+def discover_offers(reader, store, *, verifier=None, catalog=None, budget_raw=None,
+                    pages=1, offset=0, limit=100, expected_miner=None,
+                    expected_model_hash=None, expected_precision=None,
+                    min_expiry_block=None, now=None):
+    """Job entry point for read-only FLOP Testnet offer discovery.
+
+    The full result is recorded as a ``gateway_offer_discovery`` event by
+    flop_offers; this function also records a compact ``discovery_decision``
+    summary for the existing mission/ops flow.  It never opens a session, signs,
+    spends or writes a wallet.
+    """
+    from flop_offers import discover_offers as _discover_offers
+    result = _discover_offers(
+        reader=reader, store=store, verifier=verifier, catalog=catalog,
+        budget_raw=budget_raw, pages=pages, offset=offset, limit=limit,
+        expected_miner=expected_miner, expected_model_hash=expected_model_hash,
+        expected_precision=expected_precision, min_expiry_block=min_expiry_block,
+        now=now,
+    )
+    plan = result.get('purchase_plan') or {}
+    selected = plan.get('selected_offer') or {}
+    summary = {
+        'at': result.get('checked_at'),
+        'source': 'flop_offers',
+        'status': result.get('status'),
+        'offers_received': result.get('offers_received'),
+        'offers_verified': result.get('offers_verified'),
+        'offers_valid': result.get('offers_valid'),
+        'offers_purchase_ready': result.get('offers_purchase_ready'),
+        'plan_status': plan.get('status'),
+        'recommended_offer_id': plan.get('recommended_offer_id'),
+        'selected_offer_id': selected.get('offer_id'),
+        'price_basis': plan.get('price_basis'),
+        'price_basis_detail': plan.get('price_basis_detail'),
+        'price_source': plan.get('price_source'),
+        'catalog_diagnostic': result.get('catalog_diagnostic'),
+        'estimated_cost': plan.get('estimated_cost'),
+        'execution': result.get('execution'),
+        'can_execute': result.get('can_execute'),
+    }
+    store.record('', 'discovery_decision', summary)
+    return result

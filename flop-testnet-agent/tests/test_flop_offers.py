@@ -13,9 +13,11 @@ import json
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import jobs
 from ops import Store
 
 import flop_offers as offers
@@ -30,7 +32,9 @@ from flop_offers import (
     discover_catalog,
     discover_offers,
     encode_offer_message,
+    load_offer_discovery,
     parse_offer_row,
+    report_offer_discovery,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -306,6 +310,16 @@ class RejectionMatrixTests(unittest.TestCase):
         self.assertEqual(result['purchase_plan']['status'], 'BLOCKED_NO_CANDIDATES')
         self.assertTrue(all(o['status'] == 'INVALID_SIGNATURE' for o in result['offers']))
 
+    def test_incorrect_fee_profile(self):
+        page = load_page()
+        row = copy.deepcopy(page['data'][0])
+        row['offer']['feeProfile'] = 2
+        result = make_result(one_page(row, total=1, limit=1), load_catalog())
+        self.assertEqual(result['offers_verified'], 1)
+        self.assertEqual(result['counts']['UNKNOWN'], 1)
+        self.assertIn('FEE_PROFILE_MISMATCH', result['offers'][0]['reasons'])
+        self.assertEqual(result['purchase_plan']['status'], 'BLOCKED_NO_CANDIDATES')
+
     def test_nonce_replay(self):
         page = load_page()
         catalog = load_catalog()
@@ -469,12 +483,58 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(qwen.as_dict()['model_id'].startswith('qwen/qwen3-14b'))
 
 
+class CatalogDiagnosticTests(unittest.TestCase):
+    class Reader:
+        def __init__(self, payload=None, error=None):
+            self.payload = payload
+            self.error = error
+
+        def read(self, url: str, timeout: float = offers.TIMEOUT):
+            if self.error is not None:
+                raise self.error
+            return {'body': json.dumps(self.payload), 'status': 200, 'headers': {}}
+
+    def _model(self):
+        return {
+            'object': 'model', 'id': 'test/model',
+            'x-flop': {
+                'model_hash': '0x' + '11' * 32, 'precision': 4,
+                'price_sources': [],
+            },
+        }
+
+    def test_catalog_available(self):
+        catalog = discover_catalog(reader=self.Reader({
+            'object': 'list', 'data': [self._model()],
+        }), now=NOW)
+        self.assertEqual(catalog.status, 'OK')
+        self.assertEqual(catalog.diagnostic, 'CATALOG_AVAILABLE')
+        self.assertEqual(len(catalog.models), 1)
+
+    def test_catalog_empty(self):
+        catalog = discover_catalog(reader=self.Reader({'object': 'list', 'data': []}), now=NOW)
+        self.assertEqual(catalog.status, 'EMPTY')
+        self.assertEqual(catalog.diagnostic, 'CATALOG_EMPTY')
+
+    def test_catalog_invalid(self):
+        catalog = discover_catalog(reader=self.Reader({'object': 'list', 'data': [{}]}), now=NOW)
+        self.assertEqual(catalog.status, 'SCHEMA_INVALID')
+        self.assertEqual(catalog.diagnostic, 'CATALOG_INVALID')
+
+    def test_catalog_unavailable(self):
+        catalog = discover_catalog(
+            reader=self.Reader(error=DiscoveryError('HTTP_ERROR', 500)), now=NOW,
+        )
+        self.assertEqual(catalog.status, 'UNAVAILABLE')
+        self.assertEqual(catalog.diagnostic, 'CATALOG_UNAVAILABLE')
+
+
 class PricedForwardOfferTests(unittest.TestCase):
     def _forward_page(self):
         page = load_page()
         row = copy.deepcopy(page['data'][0])
         row['offer'].pop('feeProfile', None)
-        row['offer']['nonce'] = '123456789012345678901234567890'
+        row['offer']['nonce'] = '1234567890123456789'
         row['offer']['minEscrow'] = '1000000000000000000'
         row['offer']['maxTurns'] = 8
         row['offer']['forward'] = {
@@ -519,6 +579,79 @@ class PricedForwardOfferTests(unittest.TestCase):
         self.assertFalse(plan['can_execute'])
         self.assertTrue(plan['owner_approval_required'])
         self.assertEqual(plan['gaps'], [])
+        self.assertEqual(plan['recommended_offer_id'], plan['selected_offer']['offer_id'])
+        self.assertEqual(plan['comparison'][0]['offer_id'], plan['selected_offer']['offer_id'])
+        self.assertTrue(plan['comparison'][0]['purchase_ready'])
+        self.assertEqual(plan['owner_approval']['status'], 'PENDING')
+        self.assertFalse(plan['owner_approval']['approved'])
+        self.assertEqual(plan['owner_approval']['scope'], 'PLAN_ONLY_NO_EXECUTION')
+
+        selected = plan['selected_offer']
+        self.assertEqual(selected['selected'], True)
+        self.assertEqual(selected['offer_id'], plan['recommended_offer_id'])
+        self.assertEqual(selected['price_status'], 'OFFER_FIELD_FORWARD')
+        self.assertEqual(plan['price_basis'], 'OFFER_FIELD_FORWARD')
+        self.assertEqual(selected['price_source'], 'SIGNED_OFFER_FORWARD')
+        self.assertFalse(selected['catalog_metadata_is_price'])
+        self.assertEqual(selected['contract_payment'], 1000000)
+        self.assertEqual(selected['max_spend_raw'], 1000000)
+        self.assertEqual(selected['quota_total'], 1000)
+        self.assertEqual(selected['price_per_gn'], 1000)
+        self.assertEqual(selected['escrow_requirement_raw'], 1000000)
+        self.assertEqual(selected['escrow_min_raw'], 10 ** 18)
+        self.assertEqual(selected['network'], 'testnet')
+        self.assertEqual(selected['genesis'], GENESIS)
+        self.assertIsInstance(selected['model'], str)
+        self.assertTrue(selected['model'])
+        self.assertIsInstance(selected['precision'], int)
+        self.assertGreater(selected['max_turns'], 0)
+        self.assertGreater(selected['expiry'], 0)
+        self.assertEqual(selected['nonce'], offer['nonce'])
+        self.assertEqual(selected['fee_profile'], offer['fee_profile'])
+        self.assertEqual(selected['signed_offer_evidence']['offer_id'], selected['offer_id'])
+        self.assertEqual(selected['signed_offer_evidence']['miner'], selected['miner'])
+        self.assertEqual(selected['signed_offer_evidence']['nonce'], str(selected['nonce']))
+        self.assertIsNotNone(selected['signed_offer_evidence']['message_hex'])
+        self.assertTrue(selected['signed_offer_evidence']['message_hex'].startswith('666c6f70'))
+        self.assertEqual(
+            selected['price_evidence']['status'], 'SIGNED_OFFER_FORWARD_PRICE')
+        self.assertEqual(selected['price_evidence']['contract_payment'], 1000000)
+        self.assertEqual(selected['price_evidence']['forward']['quotaTotal'], 1000)
+        self.assertEqual(selected['price_evidence']['forward']['pricePerGn'], 1000)
+        self.assertTrue(selected['ready_for_purchase'])
+        self.assertTrue(selected['purchase_ready'])
+
+        # A plan is not a purchase: even a fully priced, owner-ready offer remains
+        # plan-only until a separate execution path and explicit owner confirmation.
+        self.assertEqual(plan['execution'], 'EXECUTION_DISABLED')
+        self.assertFalse(plan['can_execute'])
+        self.assertFalse(plan['purchase_permission'])
+        self.assertFalse(plan['recommendation_is_purchase_permission'])
+        self.assertTrue(plan['recommendation_basis'])
+        self.assertEqual(plan['owner_approval']['status'], 'PENDING')
+        self.assertFalse(plan['owner_approval']['approved'])
+        self.assertFalse(plan['owner_approval']['approval_is_confirmation'])
+        self.assertIsNone(plan['owner_approval']['confirmation'])
+        self.assertIsNone(plan['owner_approval']['signature'])
+        self.assertFalse(plan['owner_approval']['verified'])
+        self.assertIn('NOT_OWNER_CONFIRMATION',
+                      plan['owner_approval']['approval_id_kind'])
+        self.assertEqual(plan['owner_approval']['approval_kind'], 'PLAN_BINDING_ONLY')
+
+    def test_forward_price_is_inside_signed_preimage(self):
+        page = self._forward_page()
+        offer = parse_offer_row(page['data'][0])
+        tampered = replace(
+            offer,
+            forward={
+                **offer.forward,
+                'quotaTotal': int(offer.forward['quotaTotal']) + 1,
+                'pricePerGn': int(offer.forward['pricePerGn']) + 1,
+            },
+        )
+        self.assertNotEqual(encode_offer_message(offer), encode_offer_message(tampered))
+        # The official helper verifies the signature against this exact preimage.
+        # A signature over the original terms cannot authorize a substituted price.
 
     def test_forward_offer_encoding_v3(self):
         page = load_page()
@@ -563,6 +696,176 @@ class StoreAndSurfaceTests(unittest.TestCase):
         self.assertFalse(result['can_execute'])
         self.assertEqual(result['purchase_plan']['execution'], 'EXECUTION_DISABLED')
         self.assertFalse(result['purchase_plan']['can_execute'])
+
+
+class OfferReportTests(unittest.TestCase):
+    def test_report_prepares_owner_gated_telegram_draft(self):
+        result = make_result(load_page(), load_catalog())
+        report = report_offer_discovery(result)
+        self.assertEqual(report['schema'], 'flop-offer-discovery-report-v1')
+        self.assertEqual(report['state'], 'PENDING')
+        self.assertEqual(report['destination'], 'telegram')
+        self.assertEqual(report['delivery'], 'NOT_ATTEMPTED')
+        self.assertFalse(report['delivery_attempted'])
+        self.assertFalse(report['send_attempted'])
+        self.assertTrue(report['grant_required'])
+        self.assertFalse(report['can_execute'])
+        self.assertEqual(report['gateways_found'], 1)
+        self.assertEqual(report['catalog_sources'], 1)
+        self.assertEqual(report['offers_received'], 100)
+        self.assertEqual(report['offers_verified'], 100)
+        self.assertEqual(report['signatures_checked'], 100)
+        self.assertEqual(report['signatures_valid'], 100)
+        self.assertEqual(report['expired_offers'], 0)
+        self.assertEqual(report['nonces_used'], 0)
+        self.assertEqual(report['nonces_unavailable'], 0)
+        self.assertEqual(report['prices_confirmed'], 0)
+        self.assertEqual(report['prices_unverified'], 100)
+        self.assertEqual(report['models_matched'] + report['models_unmatched'], 100)
+        self.assertEqual(report['catalog_models'], 2)
+        self.assertEqual(report['purchase_candidates'], 0)
+        self.assertEqual(report['plan_status'], 'BLOCKED_PRICE_UNVERIFIED')
+        self.assertEqual(report['blocked_reason'],
+                         'NO_PURCHASE_CANDIDATE_PRICE_UNVERIFIED')
+        self.assertEqual(report['owner_approval_status'], 'PENDING')
+        self.assertFalse(report['owner_approval_is_confirmation'])
+        self.assertEqual(len(report['report_id']), 64)
+        text = report['text']
+        for needle in ('Gateways: 1 offer indexer', 'Offers received: 100',
+                       'Signatures: checked 100 | valid 100',
+                       'Expired: 0 | used nonces: 0',
+                       'Prices: confirmed 0 | unverified 100',
+                       'Models: matched', 'Purchase candidates: 0',
+                       'BLOCKED_PRICE_UNVERIFIED',
+                       'NO_PURCHASE_CANDIDATE_PRICE_UNVERIFIED',
+                       'no Telegram message sent'):
+            self.assertIn(needle, text)
+        self.assertEqual(report['report_id'], report_offer_discovery(result)['report_id'])
+
+
+class PlanHistoryJobTests(unittest.TestCase):
+    def test_plan_compares_recommends_and_requires_owner_approval(self):
+        result = make_result(load_page(), load_catalog())
+        plan = result['purchase_plan']
+        self.assertEqual(plan['status'], 'BLOCKED_PRICE_UNVERIFIED')
+        self.assertIsNone(plan['selected_offer'])
+        self.assertTrue(plan['comparison'])
+        self.assertEqual(plan['comparison'][0]['rank'], 1)
+        self.assertEqual(plan['comparison'][0]['offer_id'], plan['recommended_offer_id'])
+        self.assertEqual(plan['comparison'][0]['price_status'], 'UNVERIFIED')
+        self.assertFalse(plan['comparison'][0]['purchase_ready'])
+        self.assertIn('non-price', plan['recommendation_basis'].lower())
+        self.assertIn('no price', plan['recommendation_basis'].lower())
+        self.assertTrue(plan['owner_approval']['required'])
+        self.assertEqual(plan['owner_approval']['status'], 'PENDING')
+        self.assertFalse(plan['owner_approval']['approved'])
+        self.assertEqual(plan['owner_approval']['scope'], 'PLAN_ONLY_NO_EXECUTION')
+        self.assertEqual(len(plan['owner_approval']['approval_id']), 64)
+        self.assertEqual(plan['owner_approval']['approval_id'],
+                         plan['owner_approval']['approval_id'].lower())
+        self.assertEqual(plan['price_source'], 'NONE_OR_CATALOG_METADATA_ONLY')
+        self.assertEqual(plan['price_basis_detail'],
+                         'UNVERIFIED_NO_SIGNED_OFFER_PRICE')
+        self.assertFalse(plan['catalog_metadata_is_price'])
+        self.assertIsNone(plan['selected_offer'])
+        self.assertTrue(plan['candidates'])
+        self.assertTrue(all(c['price_status'] == 'UNVERIFIED' for c in plan['candidates']))
+        self.assertTrue(all(c['max_spend_raw'] is None for c in plan['candidates']))
+        self.assertEqual(plan['estimated_cost'], 'UNKNOWN')
+        self.assertFalse(plan['purchase_permission'])
+        self.assertFalse(plan['recommendation_is_purchase_permission'])
+        self.assertFalse(plan['owner_approval']['approval_is_confirmation'])
+        self.assertIsNone(plan['owner_approval']['confirmation'])
+        self.assertIsNone(plan['owner_approval']['signature'])
+        self.assertFalse(plan['owner_approval']['verified'])
+        self.assertEqual(plan['owner_approval']['approval_kind'], 'PLAN_BINDING_ONLY')
+
+    def test_load_offer_discovery_after_restart(self):
+        page = load_page()
+        catalog = load_catalog()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'state.sqlite'
+            store = Store(path, create=True)
+            result = make_result(page, catalog, store=store)
+            self.assertTrue(result['history']['recorded'])
+            store.close()
+
+            reopened = Store(path)
+            loaded = load_offer_discovery(reopened, limit=1)
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0]['status'], result['status'])
+            self.assertEqual(loaded[0]['offers_received'], result['offers_received'])
+            self.assertEqual(loaded[0]['offers_verified'], result['offers_verified'])
+            self.assertEqual(loaded[0]['counts']['PRICE_UNVERIFIED'],
+                             result['counts']['PRICE_UNVERIFIED'])
+            self.assertEqual(loaded[0]['purchase_plan']['status'],
+                             result['purchase_plan']['status'])
+            self.assertEqual(reopened.diagnose()['sqlite'], 'ok')
+            self.assertGreaterEqual(reopened.diagnose()['events_verified'], 1)
+            reopened.close()
+
+    def test_jobs_discover_offers_records_decision(self):
+        page = load_page()
+        catalog = load_catalog()
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / 'state.sqlite', create=True)
+            result = jobs.discover_offers(
+                FakeReader(page), store, verifier=FakeOfferVerifier(DEFAULT_CONTEXT),
+                catalog=catalog, now=NOW, budget_raw=10 ** 27, pages=1, offset=0,
+            )
+            self.assertEqual(result['status'], 'PARTIAL')
+            self.assertEqual(result['offers_verified'], 100)
+            self.assertEqual(result['offers_valid'], 0)
+            rows = store.db.execute(
+                "SELECT kind FROM events WHERE kind='discovery_decision'"
+            ).fetchall()
+            self.assertEqual(len(rows), 1)
+            gateway_rows = store.db.execute(
+                "SELECT kind FROM events WHERE kind='gateway_offer_discovery'"
+            ).fetchall()
+            self.assertEqual(len(gateway_rows), 1)
+            row = store.db.execute(
+                "SELECT evidence FROM events WHERE kind='discovery_decision'"
+            ).fetchone()
+            summary = json.loads(row['evidence'])
+            self.assertEqual(summary['status'], 'PARTIAL')
+            self.assertEqual(summary['offers_verified'], 100)
+            self.assertEqual(summary['offers_valid'], 0)
+            self.assertEqual(summary['plan_status'], 'BLOCKED_PRICE_UNVERIFIED')
+            self.assertEqual(summary['recommended_offer_id'],
+                             result['purchase_plan']['recommended_offer_id'])
+            self.assertEqual(summary['price_basis'], 'UNVERIFIED')
+            self.assertEqual(summary['price_source'], 'NONE_OR_CATALOG_METADATA_ONLY')
+            self.assertEqual(summary['catalog_diagnostic'], 'CATALOG_AVAILABLE')
+            self.assertEqual(summary['estimated_cost'], 'UNKNOWN')
+            self.assertEqual(summary['execution'], 'EXECUTION_DISABLED')
+            self.assertFalse(summary['can_execute'])
+            self.assertEqual(store.diagnose()['sqlite'], 'ok')
+            self.assertGreaterEqual(store.diagnose()['events_verified'], 2)
+            store.close()
+
+    def test_load_offer_discovery_does_not_write_events(self):
+        page = load_page()
+        catalog = load_catalog()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'state.sqlite'
+            store = Store(path, create=True)
+            result = make_result(page, catalog, store=store)
+            self.assertTrue(result['history']['recorded'])
+            store.close()
+            reopened = Store(path)
+            before = reopened.db.execute('SELECT COUNT(*) AS c FROM events').fetchone()[0]
+            before_verified = reopened.diagnose()['events_verified']
+            first = load_offer_discovery(reopened, limit=10)
+            second = load_offer_discovery(reopened, limit=10)
+            after = reopened.db.execute('SELECT COUNT(*) AS c FROM events').fetchone()[0]
+            after_verified = reopened.diagnose()['events_verified']
+            self.assertEqual(before, after)
+            self.assertEqual(before_verified, after_verified)
+            self.assertEqual(len(first), 1)
+            self.assertEqual(first, second)
+            self.assertEqual(reopened.diagnose()['sqlite'], 'ok')
+            reopened.close()
 
 
 class OfficialSdkTests(unittest.TestCase):

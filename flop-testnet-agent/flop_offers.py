@@ -35,7 +35,7 @@ from ops import NoRedirect, canonical, digest, strict_json
 from wallet_adapter import GENESIS_HASH, TestnetProfile, ss58_decode
 
 INDEXER_URL = 'https://mailbox.testnet.flop.network/api/session-offers'
-CATALOG_URL = 'https://api.testnet.flop.network/v1/models'
+CATALOG_URL = 'https://gateway.testnet.flop.network/v1/models'
 MAX_ROWS = 100
 MAX_PAGES = 1
 MAX_BYTES = 2 * 1024 * 1024
@@ -506,6 +506,7 @@ class Catalog:
     coverage: str = 'RETURNED_PAGE'
     sha256: Optional[str] = None
     reason: Optional[str] = None
+    diagnostic: Optional[str] = None
 
     def by_hash(self) -> dict[str, Model]:
         return {model.model_hash: model for model in self.models}
@@ -514,7 +515,7 @@ class Catalog:
         return {'status': self.status, 'source': self.source,
                 'observed_at': self.observed_at, 'coverage': self.coverage,
                 'total_count': self.total_count, 'sha256': self.sha256,
-                'reason': self.reason,
+                'reason': self.reason, 'diagnostic': self.diagnostic or self.status,
                 'models': [model.as_dict() for model in self.models]}
 
 
@@ -559,12 +560,13 @@ def discover_catalog(*, reader: Optional[Reader] = None, now: Optional[float] = 
     """Bounded GET of the official testnet catalog. Catalog data is metadata only."""
     now = time.time() if now is None else now
     reader = reader or _OpenerReader()
-    url = _url(CATALOG_URL, {'network': 'testnet'})
+    url = CATALOG_URL
     try:
         response = reader.read(url, TIMEOUT)
         body = response.get('body', '')
         if response.get('status') != 200:
-            return Catalog('UNAVAILABLE', url, now, (), reason='HTTP_ERROR')
+            return Catalog('UNAVAILABLE', url, now, (), reason='HTTP_ERROR',
+                           diagnostic='CATALOG_UNAVAILABLE')
         value = strict_json(body)
         models = _catalog_models(value, now)
         total = value.get('total_count')
@@ -573,16 +575,20 @@ def discover_catalog(*, reader: Optional[Reader] = None, now: Optional[float] = 
         if isinstance(links, dict) and links.get('next'):
             coverage = 'PARTIAL'
         if not models:
-            return Catalog('EMPTY', url, now, (), total, coverage)
+            return Catalog('EMPTY', url, now, (), total, coverage,
+                           diagnostic='CATALOG_EMPTY')
         return Catalog('OK', url, now, tuple(models),
                        total if type(total) is int else len(models), coverage,
-                       digest(body))
+                       digest(body), diagnostic='CATALOG_AVAILABLE')
     except (OfferError, ValueError, TypeError, KeyError, IndexError):
-        return Catalog('SCHEMA_INVALID', url, now, (), reason='CATALOG_SCHEMA_INVALID')
+        return Catalog('SCHEMA_INVALID', url, now, (), reason='CATALOG_SCHEMA_INVALID',
+                       diagnostic='CATALOG_INVALID')
     except DiscoveryError as error:
-        return Catalog('UNAVAILABLE', url, now, (), reason=error.reason)
+        return Catalog('UNAVAILABLE', url, now, (), reason=error.reason,
+                       diagnostic='CATALOG_UNAVAILABLE')
     except (UnicodeError, json.JSONDecodeError):
-        return Catalog('SCHEMA_INVALID', url, now, reason='JSON_INVALID')
+        return Catalog('SCHEMA_INVALID', url, now, (), reason='JSON_INVALID',
+                       diagnostic='CATALOG_INVALID')
 
 
 def _indexer_url(offset: int, limit: int, min_expiry: Optional[int]) -> str:
@@ -673,6 +679,77 @@ def _fetch_page(reader: Reader, offset: int, limit: int,
     return _page(response)
 
 
+def _signed_offer_evidence(offer: Offer) -> dict[str, Any]:
+    """Public signature evidence for a parsed offer; the preimage is signed by the miner."""
+    try:
+        message_hex = encode_offer_message(offer).hex()
+        encoding = 'v4' if offer.fee_profile is not None \
+            else ('v3' if offer.forward is not None else 'v1')
+    except OfferError as error:
+        # An offer with unsupported precision must still be reported; it cannot
+        # be encoded into the plan evidence or treated as signed.
+        return {
+            'offer_id': offer.offer_id,
+            'miner': offer.miner,
+            'nonce': str(offer.nonce),
+            'signature': offer.miner_signature,
+            'message_hex': None,
+            'encoding': 'UNSUPPORTED',
+            'reason': error.reason,
+        }
+    return {
+        'offer_id': offer.offer_id,
+        'miner': offer.miner,
+        'nonce': str(offer.nonce),
+        'signature': offer.miner_signature,
+        'message_hex': message_hex,
+        'encoding': encoding,
+    }
+
+
+def _catalog_price_evidence(offer: Offer, model: Optional[Model]) -> dict[str, Any]:
+    """Explain why catalog metadata is not a signed offer price.
+
+    The catalog x-flop.price_sources are per-miner metering/fee inputs.  They
+    are not part of the miner's signed offer preimage and must never be turned
+    into a purchase price or a purchase-ready decision.
+    """
+    if model is None:
+        return {
+            'status': 'UNVERIFIED',
+            'source': 'NONE',
+            'model_status': 'UNMATCHED',
+            'reason': 'NO_CATALOG_MODEL_FOR_OFFER',
+            'offer_has_signed_price': False,
+        }
+    return {
+        'status': 'CATALOG_METADATA_NOT_OFFER_PRICE',
+        'source': 'CATALOG_X_FLOP_PRICE_SOURCES',
+        'model_id': model.model_id,
+        'model_hash': model.model_hash,
+        'price_status': model.price_status,
+        'offer_has_signed_price': False,
+        'sources': [source.as_dict() for source in model.price_sources],
+        'note': 'Catalog metadata may inform metering/fee estimates; it is not a signed '
+                'per-GN offer price and cannot make a spot offer purchase-ready.',
+    }
+
+
+def _price_evidence(offer: Offer, model: Optional[Model]) -> dict[str, Any]:
+    if offer.forward is not None:
+        payment = offer.forward['quotaTotal'] * offer.forward['pricePerGn']
+        return {
+            'status': 'SIGNED_OFFER_FORWARD_PRICE',
+            'source': 'SIGNED_OFFER',
+            'offer_has_signed_price': True,
+            'forward': offer.forward,
+            'contract_payment': payment,
+            'note': 'The forward price is inside the signed offer preimage; '
+                    'minEscrow remains escrow and is not the inference price.',
+        }
+    return _catalog_price_evidence(offer, model)
+
+
 def _status_for(offer: Offer, *, proof: OfferProof, context: ChainContext,
                 budget_raw: Optional[int], expected_miner: Optional[str],
                 expected_model_hash: Optional[str], expected_precision: Optional[int],
@@ -734,6 +811,7 @@ def _status_for(offer: Offer, *, proof: OfferProof, context: ChainContext,
                            'price_status': model.price_status}
     else:
         details['model_status'] = 'UNMATCHED'
+    details['price_evidence'] = _price_evidence(offer, model)
     if offer.forward is not None:
         details['price_status'] = 'OFFER_FIELD_FORWARD'
         details['forward'] = offer.forward
@@ -780,6 +858,69 @@ def _assess_offer(offer: Offer, row: dict[str, Any], proof: OfferProof,
     }
 
 
+def _plan_candidate(item: dict[str, Any], *, rank: Optional[int] = None,
+                     selected: bool = False) -> dict[str, Any]:
+    """Build a plan-only view of an assessment.
+
+    No field in this view authorizes execution: the plan is an evidence bundle
+    for an owner decision, and the catalog price is explicitly not an offer price.
+    """
+    offer = item.get('offer') or {}
+    checks = item.get('checks') or {}
+    model_info = checks.get('model') or {}
+    forward = offer.get('forward')
+    payment = (forward['quotaTotal'] * forward['pricePerGn']) if forward is not None else None
+    escrow = offer.get('min_escrow')
+    escrow_requirement = payment if forward is not None else escrow
+    candidate = {
+        'offer_id': item.get('offer_id'),
+        'miner': offer.get('miner'),
+        'model': model_info.get('model_id') or offer.get('model_hash'),
+        'model_hash': offer.get('model_hash'),
+        'model_status': item.get('model') or model_info.get('model_status') or 'UNMATCHED',
+        'precision': offer.get('precision'),
+        'min_escrow': escrow,
+        'max_turns': offer.get('max_turns'),
+        'max_duration': offer.get('max_duration'),
+        'reattest_every': offer.get('reattest_every'),
+        'capacity_hint': offer.get('capacity_hint'),
+        'expiry': offer.get('expiry'),
+        'nonce': offer.get('nonce'),
+        'fee_profile': offer.get('fee_profile'),
+        'price_status': item.get('price'),
+        'price_source': ('SIGNED_OFFER_FORWARD' if forward is not None
+                         else 'NONE_OR_CATALOG_METADATA_ONLY'),
+        'price_evidence': item.get('price_evidence') or checks.get('price_evidence'),
+        'catalog_metadata_is_price': False,
+        'signed_offer_evidence': item.get('signed_offer_evidence') or {
+            'offer_id': item.get('offer_id'),
+            'miner': offer.get('miner'),
+            'nonce': str(offer.get('nonce')),
+            'signature': offer.get('miner_signature'),
+            'message_hex': None,
+            'encoding': 'v4' if offer.get('fee_profile') is not None
+            else ('v3' if forward is not None else 'v1'),
+        },
+        'contract_payment': payment,
+        'quota_total': forward.get('quotaTotal') if forward is not None else None,
+        'price_per_gn': forward.get('pricePerGn') if forward is not None else None,
+        'max_spend_raw': payment,
+        'escrow_min_raw': escrow,
+        'escrow_requirement_raw': escrow_requirement,
+        'network': 'testnet',
+        'genesis': GENESIS,
+        'estimated_cost': (str(payment) if payment is not None else 'UNKNOWN'),
+        'status': item.get('status'),
+        'ready_for_purchase': bool(item.get('ready_for_purchase')),
+        'purchase_ready': bool(item.get('ready_for_purchase')),
+    }
+    if rank is not None:
+        candidate['rank'] = rank
+    if selected:
+        candidate['selected'] = True
+    return candidate
+
+
 def _build_plan(assessments: list[dict[str, Any]], catalog: Catalog, budget_raw: Optional[int],
                 finalized_block: int) -> dict[str, Any]:
     valid = [item for item in assessments if item['status'] in ('VALID', 'PRICE_UNVERIFIED')]
@@ -810,57 +951,80 @@ def _build_plan(assessments: list[dict[str, Any]], catalog: Catalog, budget_raw:
         plan_status = 'BLOCKED_PRICE_UNVERIFIED'
     else:
         plan_status = 'BLOCKED_NO_CANDIDATES'
-    plan_candidates = []
-    for item in candidates:
-        offer = item['offer']
-        escrow = offer['min_escrow']
-        plan_candidates.append({
-            'offer_id': item['offer_id'], 'miner': offer['miner'],
-            'model_hash': offer['model_hash'], 'model_status': item['model'],
-            'precision': offer['precision'], 'min_escrow': escrow,
-            'max_turns': offer['max_turns'], 'max_duration': offer['max_duration'],
-            'reattest_every': offer['reattest_every'],
-            'capacity_hint': offer['capacity_hint'], 'expiry': offer['expiry'],
-            'nonce': offer['nonce'], 'fee_profile': offer['fee_profile'],
-            'price_status': item['price'], 'model_status': item['model'],
-            'escrow_status': 'WITHIN_BUDGET' if budget_raw is None or escrow <= budget_raw
-            else 'EXCEEDS_BUDGET',
-            'available_for_price': (None if budget_raw is None else max(0, budget_raw - escrow)),
-            'estimated_cost': ('UNKNOWN' if item['price'] != 'OFFER_FIELD_FORWARD'
-                               else str(offer['forward']['quotaTotal'] * offer['forward']['pricePerGn'])),
-            'status': item['status'], 'ready_for_purchase': item['ready_for_purchase'],
-        })
+    plan_candidates = [_plan_candidate(item) for item in candidates]
     selected_payload = None
     if selected is not None:
-        offer = selected['offer']
-        payment = offer['forward']['quotaTotal'] * offer['forward']['pricePerGn']
-        selected_payload = {
-            'offer_id': selected['offer_id'], 'miner': offer['miner'],
-            'model_hash': offer['model_hash'], 'min_escrow': offer['min_escrow'],
-            'contract_payment': payment, 'quota_total': offer['forward']['quotaTotal'],
-            'price_per_gn': offer['forward']['pricePerGn'],
-            'price_status': 'OFFER_FIELD_FORWARD',
-            'model_status': selected['model'],
-        }
+        selected_payload = _plan_candidate(selected, selected=True)
+    recommended_id = (selected_payload['offer_id'] if selected_payload is not None
+                      else (plan_candidates[0]['offer_id'] if plan_candidates else None))
+    comparison = []
+    for rank, candidate in enumerate(plan_candidates[:10], 1):
+        item = dict(candidate)
+        item['rank'] = rank
+        item['purchase_ready'] = bool(candidate.get('ready_for_purchase'))
+        comparison.append(item)
+    if selected_payload is not None:
+        recommendation_basis = ('Selected affordable signed forward offer within budget; '
+                                'plan-only, owner approval pending.')
+    elif recommended_id is not None:
+        recommendation_basis = ('Best non-price candidate by model match, then lower escrow, '
+                                'higher turns/duration/capacity and later expiry; no price is assumed.')
+    else:
+        recommendation_basis = 'No candidate available.'
+    approval_input = {
+        'plan_status': plan_status,
+        'recommended_offer_id': recommended_id,
+        'selected_offer_id': (selected_payload['offer_id'] if selected_payload is not None else None),
+        'budget_raw': budget_raw,
+        'finalized_block': finalized_block,
+        'candidate_ids': [candidate['offer_id'] for candidate in plan_candidates[:10]],
+    }
+    owner_approval = {
+        'required': True,
+        'status': 'PENDING',
+        'approved': False,
+        'approval_id': digest([canonical(approval_input), 'owner-approval-v1']),
+        'approval_id_kind': 'PLAN_BINDING_HASH_NOT_OWNER_CONFIRMATION',
+        'approval_kind': 'PLAN_BINDING_ONLY',
+        'approval_is_confirmation': False,
+        'confirmation': None,
+        'signature': None,
+        'verified': False,
+        'scope': 'PLAN_ONLY_NO_EXECUTION',
+        'note': 'No session, purchase or settlement without a matching owner approval and a separate execution path.',
+    }
     return {
         'status': plan_status, 'execution': 'EXECUTION_DISABLED', 'can_execute': False,
         'owner_approval_required': True, 'budget_raw': budget_raw,
         'currency': 'FLOP', 'raw_unit': '10^18',
         'selected_offer': selected_payload,
         'candidates': plan_candidates,
+        'comparison': comparison,
+        'recommended_offer_id': recommended_id,
+        'recommendation_basis': recommendation_basis,
+        'owner_approval': owner_approval,
         'max_escrow_reserved': (max((item['offer']['min_escrow'] for item in candidates), default=None)
                                if budget_raw is not None else None),
         'available_for_price': (None if budget_raw is None else
                                max(0, budget_raw - (max((item['offer']['min_escrow'] for item in candidates), default=0)))),
         'estimated_cost': ('UNKNOWN' if selected_payload is None else selected_payload['contract_payment']),
         'price_basis': ('OFFER_FIELD_FORWARD' if selected_payload is not None else 'UNVERIFIED'),
+        'price_basis_detail': ('SIGNED_OFFER_FORWARD' if selected_payload is not None
+                              else 'UNVERIFIED_NO_SIGNED_OFFER_PRICE'),
+        'price_source': ('SIGNED_OFFER_FORWARD' if selected_payload is not None
+                         else 'NONE_OR_CATALOG_METADATA_ONLY'),
+        'catalog_metadata_is_price': False,
+        'recommendation_is_purchase_permission': False,
+        'purchase_permission': False,
         'gaps': ([] if selected_payload is not None else
                  (['BUDGET_REQUIRED'] if budget_raw is None else
                   ['TESTNET_PRICE_SOURCE_REQUIRED'] if plan_status == 'BLOCKED_PRICE_UNVERIFIED'
                   else ['NO_CANDIDATES'])),
         'notes': ['Plan only; no wallet, no session, no purchase, no execution.',
                   'Catalog price sources are metadata, never a confirmed testnet price.',
-                  'A spot offer without an offer price remains PRICE_UNVERIFIED.'],
+                  'A spot offer without an offer price remains PRICE_UNVERIFIED.',
+                  'Owner approval is a plan binding, not a signature or execution confirmation.',
+                  'No purchase execution path is present in this plan.'],
         'finalized_block': finalized_block,
     }
 
@@ -894,6 +1058,7 @@ def discover_offers(*, store=None, now: Optional[float] = None, budget_raw: Opti
         'counts': {status: 0 for status in _STATUSES},
         'coverage': {'offers_received': 0, 'offers_verified': 0, 'offers_valid': 0,
                     'offers_purchase_ready': 0, 'catalog_status': 'UNKNOWN',
+                    'catalog_diagnostic': 'UNKNOWN',
                     'catalog_models': 0, 'matched_offers': 0, 'unmatched_offers': 0,
                     'unmatched_model_hashes': [], 'duplicate_rows': 0,
                     'check_complete': False, 'unknown_state': []},
@@ -980,6 +1145,8 @@ def discover_offers(*, store=None, now: Optional[float] = None, budget_raw: Opti
             'index': index, 'offer_id': offer.offer_id, 'status': status,
             'reasons': details.get('reasons', []), 'offer': offer.as_dict(),
             'checks': details, 'ready_for_purchase': ready,
+            'signed_offer_evidence': _signed_offer_evidence(offer),
+            'price_evidence': details.get('price_evidence'),
             'signature': 'VALID' if proof.signature_ok else 'INVALID',
             'nonce': 'UNUSED' if proof.nonce_used is False else ('USED' if proof.nonce_used else 'UNAVAILABLE'),
             'price': details['price_status'], 'model': details['model_status'],
@@ -1034,7 +1201,9 @@ def discover_offers(*, store=None, now: Optional[float] = None, budget_raw: Opti
     coverage = {
         'offers_received': len(rows), 'offers_verified': len(assessments),
         'offers_valid': valid_count, 'offers_purchase_ready': ready_count,
-        'catalog_status': catalog_status, 'catalog_models': len(catalog.models),
+        'catalog_status': catalog_status, 'catalog_diagnostic': (catalog.diagnostic
+                                                        or catalog.status),
+        'catalog_models': len(catalog.models),
         'matched_offers': matched, 'unmatched_offers': len(assessments) - matched,
         'unmatched_model_hashes': len(unmatched_hashes),
         'duplicate_rows': duplicates, 'check_complete': not pagination['has_more'],
@@ -1051,6 +1220,7 @@ def discover_offers(*, store=None, now: Optional[float] = None, budget_raw: Opti
         'chain': context.as_dict(),
         'catalog': catalog.as_dict(),
         'catalog_status': catalog_status,
+        'catalog_diagnostic': catalog.diagnostic or catalog.status,
         'coverage': coverage,
         'model_intelligence': intelligence,
         'offers': assessments,
@@ -1084,6 +1254,182 @@ def discover_offers(*, store=None, now: Optional[float] = None, budget_raw: Opti
     return result
 
 
+def load_offer_discovery(store, *, limit: int = 1) -> list[dict[str, Any]]:
+    """Load the newest gateway_offer_discovery events from the existing Store.
+
+    This is the restart/read path for the discovery layer.  Caller should also
+    call ``store.diagnose()`` to verify the append-only hash chain; this function
+    only reads the already-recorded JSON evidence, it never rewrites it.
+    """
+    if type(limit) is not int or limit < 1:
+        raise ValueError('LIMIT_INVALID')
+    rows = store.db.execute(
+        "SELECT seq, evidence FROM events WHERE kind='gateway_offer_discovery' "
+        "ORDER BY seq DESC LIMIT ?", (limit,)).fetchall()
+    return [json.loads(row['evidence']) for row in rows]
+
+
+def report_offer_discovery(result: dict[str, Any]) -> dict[str, Any]:
+    """Prepare an owner-gated Telegram report from a discovery result.
+
+    This is deliberately a pure preparation function: it formats the required
+    diagnostics and returns a PENDING notification draft.  It performs no
+    network call, opens no session, signs nothing and never calls the existing
+    outbox sender.  A real send requires the existing Durable task/grant flow
+    with an explicit owner grant and valid credentials.
+    """
+    if not isinstance(result, dict):
+        raise ValueError('RESULT_INVALID')
+    plan = result.get('purchase_plan') or {}
+    offers = result.get('offers') or []
+    coverage = result.get('coverage') or {}
+    pagination = result.get('pagination') or coverage.get('pagination') or {}
+    counts = result.get('counts') or {}
+    malformed = sum(1 for item in offers if not item.get('offer'))
+    signatures_checked = sum(1 for item in offers
+                             if item.get('signature') in ('VALID', 'INVALID'))
+    signatures_valid = sum(1 for item in offers if item.get('signature') == 'VALID')
+    signatures_invalid = sum(1 for item in offers if item.get('signature') == 'INVALID')
+    nonces_used = sum(1 for item in offers if item.get('nonce') == 'USED')
+    nonces_unavailable = sum(1 for item in offers if item.get('nonce') == 'UNAVAILABLE')
+    prices_confirmed = sum(1 for item in offers
+                          if item.get('price') == 'OFFER_FIELD_FORWARD')
+    prices_unverified = sum(1 for item in offers
+                           if item.get('price') == 'UNVERIFIED')
+    catalog_metadata_only = sum(
+        1 for item in offers
+        if (item.get('price_evidence') or {}).get('status')
+        == 'CATALOG_METADATA_NOT_OFFER_PRICE')
+    models_matched = sum(1 for item in offers if item.get('model') == 'MATCHED')
+    models_unmatched = sum(1 for item in offers if item.get('model') == 'UNMATCHED')
+    unknown_status = sum(1 for item in offers
+                        if item.get('status') in ('UNKNOWN', 'UNSUPPORTED_PRECISION'))
+    purchase_candidates = int(result.get('offers_purchase_ready') or 0)
+    selected_id = (plan.get('selected_offer') or {}).get('offer_id')
+    plan_status = plan.get('status')
+    if plan_status == 'PLAN_ONLY':
+        blocked_reason = 'PLAN_ONLY_NO_EXECUTION'
+    elif plan_status == 'BLOCKED_PRICE_UNVERIFIED':
+        blocked_reason = 'NO_PURCHASE_CANDIDATE_PRICE_UNVERIFIED'
+    elif plan_status == 'BLOCKED_BUDGET_REQUIRED':
+        blocked_reason = 'BUDGET_REQUIRED'
+    elif plan_status == 'BLOCKED_NO_CANDIDATES':
+        blocked_reason = 'NO_CANDIDATES'
+    else:
+        blocked_reason = str(plan_status or 'NO_PLAN')
+    gaps = plan.get('gaps') or []
+    catalog_diagnostic = result.get('catalog_diagnostic') or (coverage.get('catalog_status')
+                                                            or 'UNKNOWN')
+    gateway_count = 1 if (result.get('indexer') and result.get('status')
+                         not in {'ENDPOINT_UNSUPPORTED', 'UNAVAILABLE', 'SCHEMA_INVALID',
+                                 'VERIFIER_UNAVAILABLE', 'WRONG_GENESIS'}) else 0
+    catalog_sources = 1 if catalog_diagnostic == 'CATALOG_AVAILABLE' else 0
+    report_id = digest([
+        result.get('checked_at'), result.get('status'), result.get('offers_received'),
+        result.get('offers_unique'), plan_status, selected_id, sorted(gaps),
+        result.get('pagination') or pagination,
+    ])
+    report = {
+        'schema': 'flop-offer-discovery-report-v1',
+        'report_id': report_id,
+        'notification_id': report_id,
+        'state': 'PENDING',
+        'destination': 'telegram',
+        'delivery': 'NOT_ATTEMPTED',
+        'delivery_attempted': False,
+        'send_attempted': False,
+        'grant_required': True,
+        'execution': 'EXECUTION_DISABLED',
+        'can_execute': False,
+        'checked_at': result.get('checked_at'),
+        'status': result.get('status'),
+        'gateways_found': gateway_count,
+        'catalog_sources': catalog_sources,
+        'offers_received': result.get('offers_received'),
+        'offers_unique': result.get('offers_unique'),
+        'offers_verified': result.get('offers_verified'),
+        'malformed_records': malformed,
+        'signatures_checked': signatures_checked,
+        'signatures_valid': signatures_valid,
+        'signatures_invalid': signatures_invalid,
+        'expired_offers': int(counts.get('EXPIRED', 0)),
+        'nonces_used': nonces_used,
+        'nonces_unavailable': nonces_unavailable,
+        'wrong_genesis': int(counts.get('WRONG_GENESIS', 0)),
+        'unknown_status': unknown_status,
+        'prices_confirmed': prices_confirmed,
+        'prices_unverified': prices_unverified,
+        'catalog_metadata_only': catalog_metadata_only,
+        'models_matched': models_matched,
+        'models_unmatched': models_unmatched,
+        'catalog_models': coverage.get('catalog_models', 0),
+        'catalog_diagnostic': catalog_diagnostic,
+        'purchase_candidates': purchase_candidates,
+        'selected_offer_id': selected_id,
+        'plan_status': plan_status,
+        'plan_status_detail': plan.get('price_basis_detail'),
+        'price_source': plan.get('price_source'),
+        'gaps': gaps,
+        'blocked_reason': blocked_reason,
+        'why_blocked': (f"{blocked_reason}: {', '.join(gaps) if gaps else 'no gap detail'}; "
+                        f"plan={plan_status or 'NONE'}; "
+                        f"recommendation={plan.get('recommended_offer_id') or 'NONE'}"),
+        'recommendation_offer_id': plan.get('recommended_offer_id'),
+        'recommendation_basis': plan.get('recommendation_basis'),
+        'owner_approval_status': (plan.get('owner_approval') or {}).get('status'),
+        'owner_approval_is_confirmation': (plan.get('owner_approval') or {}).get(
+            'approval_is_confirmation', False),
+        'pagination': pagination,
+        'chain': {
+            'genesis': result.get('chain', {}).get('genesis'),
+            'finalized_block': result.get('chain', {}).get('finalized_block'),
+            'fee_profile': result.get('chain', {}).get('fee_profile'),
+            'max_turns': result.get('chain', {}).get('max_turns'),
+        },
+        'text': '',
+        'notes': [
+            'Prepared only; no Telegram send, wallet, signer, faucet, session, purchase or execution.',
+            'Catalog price sources are metadata, not a confirmed offer price.',
+            'A recommendation is not a purchase permission or owner confirmation.',
+        ],
+    }
+    report['text'] = '\n'.join([
+        'FLOP Testnet offer discovery report',
+        f"Report: {report_id}",
+        f"Status: {result.get('status')} | Catalog: {catalog_diagnostic} | "
+        f"Execution: {report['execution']}",
+        f"Gateways: {gateway_count} offer indexer | Catalog sources: {catalog_sources}",
+        f"Offers received: {result.get('offers_received')} | unique: "
+        f"{result.get('offers_unique')} | verified: {result.get('offers_verified')} | "
+        f"malformed: {malformed}",
+        f"Signatures: checked {signatures_checked} | valid {signatures_valid} | "
+        f"invalid {signatures_invalid}",
+        f"Expired: {report['expired_offers']} | used nonces: {nonces_used} | "
+        f"nonce unavailable: {nonces_unavailable} | wrong genesis: "
+        f"{report['wrong_genesis']} | unknown status: {unknown_status}",
+        f"Prices: confirmed {prices_confirmed} | unverified {prices_unverified} | "
+        f"catalog metadata only: {catalog_metadata_only}",
+        f"Models: matched {models_matched} | unmatched {models_unmatched} | "
+        f"catalog models {report['catalog_models']}",
+        f"Purchase candidates: {purchase_candidates} | selected: {selected_id or 'NONE'}",
+        f"Plan: {plan_status or 'NONE'} | price source: "
+        f"{plan.get('price_source') or 'NONE'} | price basis detail: "
+        f"{plan.get('price_basis_detail') or 'NONE'}",
+        f"Gaps: {', '.join(gaps) if gaps else 'NONE'}",
+        f"Recommendation: {plan.get('recommended_offer_id') or 'NONE'} "
+        f"(not a purchase permission)",
+        f"Why blocked: {report['why_blocked']}",
+        f"Pages: {pagination.get('pages_read')}/{pagination.get('max_pages') or '?'} | "
+        f"total: {pagination.get('total')} | has_more: {pagination.get('has_more')} | "
+        f"coverage: {pagination.get('coverage')}",
+        f"Duplicates: {coverage.get('duplicate_rows', 0)} | "
+        f"Check complete: {result.get('check_complete', False)}",
+        'No wallet, signer, faucet, session, purchase, settlement or execution; '
+        'no Telegram message sent.',
+    ])
+    return report
+
+
 def _error_result(status: str, extra: dict[str, Any], started: float,
                   base: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     result = dict(base or {})
@@ -1095,6 +1441,7 @@ def _error_result(status: str, extra: dict[str, Any], started: float,
         'offers': [], 'counts': {name: 0 for name in _STATUSES},
         'coverage': {'offers_received': 0, 'offers_verified': 0, 'offers_valid': 0,
                     'offers_purchase_ready': 0, 'catalog_status': 'UNKNOWN',
+                    'catalog_diagnostic': 'UNKNOWN',
                     'catalog_models': 0, 'matched_offers': 0, 'unmatched_offers': 0,
                     'unmatched_model_hashes': [], 'duplicate_rows': 0,
                     'check_complete': False, 'unknown_state': [status]},

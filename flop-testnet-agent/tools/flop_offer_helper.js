@@ -13,7 +13,7 @@
 // No keys, wallets, faucet calls, transactions or execution are performed.
 const fs = require('fs');
 const { cryptoWaitReady, sr25519Verify, decodeAddress } = require('@polkadot/util-crypto');
-const { connectToFlopNetwork } = require('@flop-labs/sdk');
+const { connectFlopApi, NETWORK_ENDPOINTS } = require('@flop-labs/sdk');
 
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 
@@ -25,7 +25,10 @@ function output(value) {
   await cryptoWaitReady();
   let api;
   try {
-    api = await connectToFlopNetwork('testnet');
+    api = await connectFlopApi(NETWORK_ENDPOINTS.testnet, undefined, {
+      expectedGenesisHash: String(input.genesis),
+      timeoutMs: 15000,
+    });
     const genesis = api.genesisHash.toHex().toLowerCase();
     if (genesis !== String(input.genesis).toLowerCase()) {
       output({status: 'WRONG_GENESIS', observed_genesis: genesis,
