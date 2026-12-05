@@ -37,6 +37,8 @@ from flop_offers import (
     report_offer_discovery,
 )
 
+MOCK_ONLY = True  # synthetic signers/fake verifier: no wallet, key, faucet, purchase or send
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / 'tests' / 'fixtures'
 NOW = 1796418400  # 2026-12-04T21:06:40Z, after the offer page's 21:03:29Z publication.
