@@ -5,6 +5,17 @@ Status: READY FOR READ-ONLY DISCOVERY, VERIFICATION AND PLANNING
 Execution: `EXECUTION_DISABLED` — no wallet, no signer key, no faucet, no purchase,
 no session opening, no settlement.
 
+> 2026-12-05 live correction (supersedes the catalog-unavailable result below):
+> the official catalog route is
+> `https://gateway.testnet.flop.network/v1/models` (the old
+> `api.testnet.flop.network/v1/models?network=testnet` URL was wrong), and the
+> official helper now uses `connectFlopApi` with a 15 s readiness bound and a
+> genesis pin instead of the unbounded `connectToFlopNetwork`. The live catalog
+> is `CATALOG_AVAILABLE` (9 models, 1191 price sources, 200/200 sampled offers
+> matched); the live verified run is documented in
+> `LIVE_DISCOVERY_2026-12-05.md`. The old URL/status and the unbounded helper
+> are historical and should not be used for a new run.
+
 ## 1. Scope
 
 This layer implements the read-only half of the consumer agent:
@@ -80,6 +91,37 @@ confirmed Testnet price.  The plan therefore reports
 `price_basis = UNVERIFIED` and `estimated_cost = UNKNOWN` rather than inventing
 a price.
 
+### Plan comparison, owner approval and recovery
+
+`purchase_plan` now has an explicit comparison, recommendation and approval
+gate:
+
+- `comparison`: the top 10 candidates with `rank`, model status, precision,
+  escrow, turns/duration/capacity/expiry, price status, `estimated_cost`,
+  `ready_for_purchase` and `purchase_ready`.
+- `recommended_offer_id`: the selected affordable signed forward offer when one
+  exists, otherwise the best non-price candidate.  For an unpriced page the
+  recommendation is a comparison aid only; `purchase_ready` is false and
+  `selected_offer` is null.
+- `recommendation_basis`: the deterministic ranking basis (model match, lower
+  escrow, higher turns/duration/capacity, later expiry; no price assumed).
+- `owner_approval`: `{required: true, status: "PENDING", approved: false,
+  approval_id, scope: "PLAN_ONLY_NO_EXECUTION"}`.  The `approval_id` is a
+  SHA-256 binding of the plan status, recommended/selected offer, budget,
+  finalized block and candidate IDs.  It is a plan-binding record, not an
+  execution permission; the plan remains `EXECUTION_DISABLED` /
+  `can_execute: false`.
+- `selected_offer` is populated only for an affordable signed forward offer
+  with an exact contract payment; the plan is still plan-only.
+
+For restart/history, `load_offer_discovery(store, limit=1)` reads the newest
+`gateway_offer_discovery` events from the existing append-only `Store`.  The
+caller should also call `store.diagnose()` to verify the hash chain.  The job
+entry point `jobs.discover_offers(reader, store, ...)` runs the same pipeline,
+records the full `gateway_offer_discovery` event plus a compact
+`discovery_decision` summary for the existing mission/ops flow, and returns the
+full result.  It does not add a second ledger or executor.
+
 ## 4. Live read-only run (2026-12-05)
 
 Command shape: `discover_offers(verifier=OfficialOfferVerifier(...), pages=1, offset=0,
@@ -97,7 +139,9 @@ Observed:
 - catalog: **UNAVAILABLE** at that moment (read-only fetch failed), so model
   matching shows 0 matched / 100 unmatched; the offer verification still passed
 - plan: `BLOCKED_PRICE_UNVERIFIED`, `price_basis=UNVERIFIED`,
-  `estimated_cost=UNKNOWN`, execution disabled
+  `estimated_cost=UNKNOWN`, execution disabled; `recommended_offer_id` points
+  at the best non-price candidate, `comparison` is ranked, and
+  `owner_approval` is `PENDING` / not approved; `selected_offer` is null.
 
 This is the strongest evidence of the pipeline: live current offers were fetched,
 all 100 official signatures verified, and the fail-closed plan correctly refused
@@ -126,18 +170,19 @@ accepting a signature alone.
 
 ## 6. Tests and commands
 
-New tests: `tests/test_flop_offers.py` (25 tests) covering the known official
+New tests: `tests/test_flop_offers.py` (28 tests) covering the known official
 preimage, the real page, the rejection matrix (expired/wrong miner/wrong model/
 precision/escrow/signature/nonce replay/nonce error/wrong genesis/verifier
 unavailable), pagination, empty page, HTTP 404/500, invalid JSON, catalog
-metadata, plan-only forward offers, Store history and the absence of an
-execution surface.
+metadata, plan-only forward offers, plan comparison/recommendation/owner
+approval, restart reload via `load_offer_discovery`, the `jobs.discover_offers`
+decision record, Store history and the absence of an execution surface.
 
 Default suite (no network/keys):
 
 ```bash
 python -m unittest discover -s tests
-# Ran 208 tests ... OK (skipped=2)
+# Ran 211 tests ... OK (skipped=2)
 ```
 
 Official-SDK live check (requires `@flop-labs/sdk` 0.15.0 and `node`):
