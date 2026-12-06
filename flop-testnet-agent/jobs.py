@@ -176,3 +176,85 @@ def discover_offers(reader, store, *, verifier=None, catalog=None, budget_raw=No
     }
     store.record('', 'discovery_decision', summary)
     return result
+
+
+def free_broker_chat(store, *, model=None, prompt=None, max_tokens=64,
+                    base_url='https://broker.testnet.flop.network',
+                    result_path=None, now=None):
+    """Job entry point for one Free Broker chat completion.
+
+    The existing ``Store`` is used for the summary event; the full response is
+    saved by :mod:`flop_broker` under ``runtime/free_broker`` by default.  This
+    function never creates a wallet, spends FLOP or opens a miner session.  It
+    refuses to send a chat request when ``FLOP_BROKER_KEY`` is absent.
+    """
+    from flop_broker import DEFAULT_PROMPT, KeyNotSet, chat, key_status
+
+    now = time.time() if now is None else now
+    if key_status() == 'NOT_SET':
+        summary = {
+            'at': now,
+            'source': 'flop_broker',
+            'status': 'KEY_NOT_SET',
+            'key_status': 'NOT_SET',
+            'model': model,
+            'result_path': None,
+            'execution': 'DISABLED',
+            'note': 'Set FLOP_BROKER_KEY in the Hermes/CLI environment; do not paste it in chat.',
+        }
+        store.record('', 'free_broker_key_not_set', summary)
+        return {'status': 'KEY_NOT_SET', 'summary': summary}
+
+    if prompt is None:
+        prompt = DEFAULT_PROMPT
+
+    try:
+        result = chat(
+            model=model,
+            prompt=prompt,
+            max_tokens=max_tokens,
+            base_url=base_url,
+            result_path=result_path,
+        )
+    except KeyNotSet:
+        summary = {
+            'at': now,
+            'source': 'flop_broker',
+            'status': 'KEY_NOT_SET',
+            'key_status': 'NOT_SET',
+            'model': model,
+            'result_path': None,
+            'execution': 'DISABLED',
+            'note': 'FLOP_BROKER_KEY became unavailable before the request.',
+        }
+        store.record('', 'free_broker_key_not_set', summary)
+        return {'status': 'KEY_NOT_SET', 'summary': summary}
+    except Exception as error:
+        summary = {
+            'at': now,
+            'source': 'flop_broker',
+            'status': 'ERROR',
+            'key_status': 'SET',
+            'model': model,
+            'result_path': None,
+            'execution': 'FREE_BROKER_ONLY',
+            'error': f'{type(error).__name__}: {error}',
+        }
+        store.record('', 'free_broker_error', summary)
+        return {'status': 'ERROR', 'summary': summary}
+
+    summary = {
+        'at': result.get('at') or now,
+        'source': 'flop_broker',
+        'status': result.get('status'),
+        'key_status': 'SET',
+        'model': result.get('model'),
+        'selection_reason': result.get('selection_reason'),
+        'request_id': result.get('request_id'),
+        'result_path': result.get('result_path'),
+        'usage': result.get('usage'),
+        'error': result.get('error'),
+        'execution': 'FREE_BROKER_ONLY',
+    }
+    store.record('', 'free_broker_result', summary)
+    return result
