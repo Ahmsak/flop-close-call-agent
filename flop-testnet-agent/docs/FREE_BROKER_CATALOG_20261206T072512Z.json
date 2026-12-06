@@ -1,0 +1,187 @@
+{
+  "source": "https://broker.testnet.flop.network",
+  "fetched_at": "2026-12-06T07:25:15Z",
+  "model_count": 9,
+  "models": [
+    {
+      "id": "qwen/qwen2.5-14b-instruct",
+      "name": "Qwen2.5-14B-Instruct",
+      "context_length": 32768,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0xbc9c24b9111f537af7734d1cacfde96350406d1b253f205defe35bc8c05f0b1a",
+        "precision": 2,
+        "price_source_count": 10,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen2.5-7b-instruct",
+      "name": "Qwen2.5-7B-Instruct",
+      "context_length": 32768,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0xfea93f4f02e95c705307cd37c91aacb9e4c2916dce5d945044f79e2b3b73d6f5",
+        "precision": 2,
+        "price_source_count": 45,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen2.5-coder-7b-instruct",
+      "name": "Qwen2.5-Coder-7B-Instruct",
+      "context_length": 32768,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0x6e77e1331380b195fda2be30243ccf9e6b6d65c991a22632e2fabc0011573c33",
+        "precision": 2,
+        "price_source_count": 1,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-1.7b",
+      "name": "Qwen3-1.7B",
+      "context_length": 40960,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0x263622e42364eb7f21c7442027822c67cb37bb424232eff0803a0e9394e7d087",
+        "precision": 2,
+        "price_source_count": 42,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-14b",
+      "name": "Qwen3 14B (FLOP Testnet)",
+      "context_length": 40960,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+        "precision": 2,
+        "price_source_count": 191,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-30b-a3b-fp8",
+      "name": "Qwen3-30B-A3B-FP8",
+      "context_length": 40960,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0xc9f15a96e6bf7ed24bc2922249e42b406a0f061b7c57dd842f2e9ca4fd405925",
+        "precision": 2,
+        "price_source_count": 1,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-32b-fp8",
+      "name": "Qwen3-32B-FP8",
+      "context_length": 16384,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0x68ea6d37ba07a5725bd9ec63053ea7b3cca2a224282b816b66fd43e73696bd8e",
+        "precision": 2,
+        "price_source_count": 53,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-4b",
+      "name": "Qwen3-4B",
+      "context_length": 40960,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
+        "precision": 2,
+        "price_source_count": 87,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    },
+    {
+      "id": "qwen/qwen3-8b",
+      "name": "Qwen3 8B (FLOP Testnet)",
+      "context_length": 40960,
+      "pricing": {
+        "prompt": "0",
+        "completion": "0",
+        "input_cache_read": "0"
+      },
+      "x_flop": {
+        "model_hash": "0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+        "precision": 2,
+        "price_source_count": 266,
+        "price_source_versions": [
+          "chain:910588"
+        ],
+        "price_source_effective_at": "2026-12-06T07:25:09.000Z",
+        "price_source_expires_at": "2026-12-06T07:27:09.000Z"
+      }
+    }
+  ]
+}
