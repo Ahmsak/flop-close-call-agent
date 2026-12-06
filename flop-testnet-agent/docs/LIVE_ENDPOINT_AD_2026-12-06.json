@@ -1,0 +1,685 @@
+{
+  "checkedAt": "2026-12-06T05:32:08.023Z",
+  "source": "https://flop.tensormesh.app/api/endpoint-ad",
+  "endpointAdUpdatedAt": "2026-12-06T05:21:53Z",
+  "genesisHash": "918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "endpointAdCount": 38,
+  "adValid": 38,
+  "infoProofChecked": 38,
+  "infoProofValid": 35,
+  "infoProofInvalid": 3,
+  "readyTrue": 35,
+  "modelIdentityHashes": [
+    "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+    "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0"
+  ],
+  "modelHashes": [
+    "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+    "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce"
+  ],
+  "rows": [
+    {
+      "miner": "5Hmtfq6pvbGLQnjmrcTuQX87anHmXKsS464Y7vAUBBJmhj9y",
+      "endpoint": "https://edge-01.f.tensormesh.app",
+      "account_id": "fc96a10b0e641e2412a8527d81ba241266f76bc79e3d50800264a0c76d56ac3c",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534487266,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5Fs8Yr6E34egZvC2j8kVzwnWxQzKVpP4QBEXYWDfQBi6oms2",
+      "endpoint": "https://edge-02.f.tensormesh.app",
+      "account_id": "a81d1cb2e2896f8c66ffe8abae2bf4067f21f4f2f4f69fd20591c946f0efe354",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534487937,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5D4tk9qcyF2Gb9ZmqxeVZMitVixpKc8kRdLnoVzQ8zshgqe2",
+      "endpoint": "https://edge-03.f.tensormesh.app",
+      "account_id": "2c60e274b7b5199c23f7f9469b42b5d85dae648276955e05d7c0ec26690bdd1e",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534487732,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FvPLzFRVHdaU6E5U3LD84tvr9hzoRcRfP13xMHuCR4xN7KS",
+      "endpoint": "https://edge-04.f.tensormesh.app",
+      "account_id": "aa98a78dc647ae530e23236b67bb07deabe77a7ca8327c08d01d07bea1148537",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534487579,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5HdXufojFJHkFcq4KeyBXMbeBt7E9ij5f7B18812sMJa42J9",
+      "endpoint": "https://edge-05.f.tensormesh.app",
+      "account_id": "f636c6dbdffddc6296795a1b7f8a9ed762ad1766d0a89b0bdf5e1b2cabf7fb79",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534488111,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5CwogsYoTNXVcj1qSVEuDqDTXeXo7K3QHTaGDpg3RjdFghPn",
+      "endpoint": "https://edge-06.f.tensormesh.app",
+      "account_id": "26f92514655c26752a23fd50c45c9ebff99471d3a1e1e1af77a65fddd54ef653",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534487766,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5GHnpREuSEPC2SexFjNnswPFHmAr7sZCijeLCwTs1gBm55pD",
+      "endpoint": "https://edge-07.f.tensormesh.app",
+      "account_id": "baebd331d744607b8d2d16d337cb274d160197006f84c294ba4f40c381abc927",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534489556,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5DMKf8ra2HZZEEZrCqgCiJPFVcPsmAeVDdXVKQjy4bdiVhH7",
+      "endpoint": "https://edge-08.f.tensormesh.app",
+      "account_id": "38e8ad68f14edb74c01673d1ecb23fc302491a11bf3f83b165541e6e77e6ac63",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534489903,
+      "ad_valid": true,
+      "info_valid": false,
+      "ready": null,
+      "info_error": "info proof refused: HTTP 502"
+    },
+    {
+      "miner": "5GHRq4ZURkwGNbQBNW86sBeRgcWdcNG3NZepGUt4RcYgfsLk",
+      "endpoint": "https://edge-09.f.tensormesh.app",
+      "account_id": "baa52b86a67e2e520f9153703162b50b0bc3f5ffb89402dad643eda213e4894b",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534489998,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FehSFGBK2de1eH6mg9my5TEoPTtw4pFKtPmjZ4BUp3V2XgG",
+      "endpoint": "https://edge-10.f.tensormesh.app",
+      "account_id": "9ea1a06ccd80e10ee910d5d57a633ad04fbe3bbe041a0be1cbcf3152f87e495b",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534490216,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FCwisNnEaeHdBA9psQF4di3b5aBvFBdscoKSEgPDhzcSKag",
+      "endpoint": "https://edge-11.f.tensormesh.app",
+      "account_id": "8afd56d0a01dff81ee80b05ea1f6a8313a6bd6cf1c448fe3cc323f233c211664",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534490027,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5HVb9WH9CKQZkQs7Ue3jeUCv79y2sfDAj3sR7eFvYhJ6ATSX",
+      "endpoint": "https://edge-12.f.tensormesh.app",
+      "account_id": "f027b729a495a70cb6bd88acb42fc4f04f379355253b758329de45bb8c597905",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534489767,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5GbVtBWN86giCBq16H7GVSCAcs6xXJfqjA5NADiZyNDmxCzX",
+      "endpoint": "https://edge-14.f.tensormesh.app",
+      "account_id": "c86d3bcb64a842498b918bf2a9e956fac653e25b52e1751dfe6c6b4544acbc7e",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534491935,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FkEZn3AVi7GMmD9qXqofzhWcjKHhbm2HBqHL3mZBKAbyu5M",
+      "endpoint": "https://edge-15.f.tensormesh.app",
+      "account_id": "a2daa56418996024ec38729cef616e4203c0ca4faac0969fa6aebd4a81d7d669",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534492278,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5GeLCDCkEJFpsSprKtaeh8JLmoWPkSTRXRjPGG3Xj8eRRim4",
+      "endpoint": "https://edge-16.f.tensormesh.app",
+      "account_id": "ca965a6b0a8fb3057c242506376cc0ed503a6c4ff88750dd81c24712afcabd6d",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534492324,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5EZDwacAjePjfNCq9ukDhGbwrfBLzLxa9MAN5XPuK9WhMGXv",
+      "endpoint": "https://edge-17.f.tensormesh.app",
+      "account_id": "6e389cbf1e2367930ac35414a3a6048333fedf2199b4a8d27b521cd75f7f1d59",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534491761,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FCWtR2RoEmTdgbuapEoJd9bjwL6o5Sj1qSUN1c5T8twonuC",
+      "endpoint": "https://edge-18.f.tensormesh.app",
+      "account_id": "8aa9bc535686456ebc8ce77faf27c17c8f0e5ab4603cec68c2d483cf64464414",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534492035,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5Hj3ZwL4yE2STuTChiE74ekWGb3QAcKv3ghMFsB6CJZVSbTF",
+      "endpoint": "https://edge-19.f.tensormesh.app",
+      "account_id": "fa6ad8f981dd17ceefece2b6835b53c54f24550e476963313278f670b8cd6031",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534493534,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FEgtkoG7mEANXDYxRwmFKHZ1sGGxgg4M74S2bahA3FmZNk5",
+      "endpoint": "https://edge-20.f.tensormesh.app",
+      "account_id": "8c51e8c41fc3d489c637f11e5c35eb65f6de52569a84b9318af37be60723af13",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534493495,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5EnyrLAHjKTwp8Gh6TdXxBLFmA3Em9fGMeMBpKCdCbp9MwvD",
+      "endpoint": "https://edge-21.f.tensormesh.app",
+      "account_id": "78b69d76fd372bf7d1b950541afa7456d55137fe1137c9569f05419477438b30",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534494088,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5HTo9g4FjkzNBtWK8ZrwmqWSNznCcjWUaRPmN6z84E6gNMSh",
+      "endpoint": "https://edge-22.f.tensormesh.app",
+      "account_id": "eec9a14b56f221f3257efe1b2bd44936d42ea4a81ea7a5097246a73d9de8b401",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534494193,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5F42jo3et5k5kFnD8CzQ47wsNy7EK1JLKJxSQVf1jJW2x5vC",
+      "endpoint": "https://edge-23.f.tensormesh.app",
+      "account_id": "843104043056b207ddc3d00ad6bb64c47681edf5b3ffbac6174380739f7ef461",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534494397,
+      "ad_valid": true,
+      "info_valid": false,
+      "ready": null,
+      "info_error": "info proof refused: HTTP 502"
+    },
+    {
+      "miner": "5GpF3ztimbYePQTQymbnjr6VKhkpYbphggmkLVPEm4dydDaK",
+      "endpoint": "https://edge-24.f.tensormesh.app",
+      "account_id": "d2257fc53058a1b125b142d6540e9d8f76e587f241c042fdda4ccafbdca3730d",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534494075,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.544",
+        "revision": "e574b0f664c6311e813fa44b2658fae6838497d8"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5G9QfN84y2bkgZxuV4p6mv8GABi4d3qv7pfzhdKXQSvMhCxP",
+      "endpoint": "https://edge-25.f.tensormesh.app",
+      "account_id": "b48747151b632dca23753fb24cc9d8da16b1a092f176dece83909a50dab82a3f",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534495262,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5DMQF6PjNxdN5aqAteoku7Br23cVuCkr1QPBraHQTMN2BYtR",
+      "endpoint": "https://edge-26.f.tensormesh.app",
+      "account_id": "38f81d0c28247945b749da17d005af60f4a01a597837d457e713bf7b4f60747f",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534495263,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5EXTTQnVZHZhStLdSSEwuacrkR9phKJwGUxTmGTVwJWUrr4w",
+      "endpoint": "https://edge-27.f.tensormesh.app",
+      "account_id": "6cdf9d5fe4b2f2857f11af5d362f250936ef640ff03385c428a766eb23233912",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534495844,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FnRLpfGNtE7KUCtHV1ZsrBQTjo51em6gVmq8HahnFqDEiaC",
+      "endpoint": "https://edge-28.f.tensormesh.app",
+      "account_id": "a4856a0e0c1425763ff0593dd789e79991214cee67b89d08187651b1dac62c20",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534495917,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5D7c9Nx8aQX6qqGMpQ7yWw47VzTufegopN2iH1PHVMaySDag",
+      "endpoint": "https://edge-29.f.tensormesh.app",
+      "account_id": "2e72bde294873cc37d38d983bebdd40d30824bf7b99cc25a4491ec9f056e7207",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534496019,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5FjacfC43LucnouRWMDkzxpuifUcJJuypBsxSshdZH8YhL2k",
+      "endpoint": "https://edge-30.f.tensormesh.app",
+      "account_id": "a25ae4d827f1582f727a9562824fad2641e6444a3e11dd49818125f25f0da147",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534496035,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5G9L4BB5irwPXLcCWJMb4reiA3Wvy7KS2rexEwJqW2siiWeg",
+      "endpoint": "https://edge-31.f.tensormesh.app",
+      "account_id": "b477c526b730ec09c9882331f20a52e4311d5418d8843898a00b3041a24a0213",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534496910,
+      "ad_valid": true,
+      "info_valid": false,
+      "ready": null,
+      "info_error": "The operation was aborted due to timeout"
+    },
+    {
+      "miner": "5FP8P2XAJf3YkMTJHEhJ7dZvgDpcaHDoZrnDR7rQiDWrmKUY",
+      "endpoint": "https://edge-32.f.tensormesh.app",
+      "account_id": "92c1abbb0d36048fff1632dadd4be0c4ea0eb3ca22c1ca852bd46cc3932ac642",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534497072,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5F6y5ckFiqPiEoevL7AXmxE1SFZnWmect9tttJ7VqUMYDv2M",
+      "endpoint": "https://edge-33.f.tensormesh.app",
+      "account_id": "866e6feb8a25f3da7e46e5ac2657a2105ab679c9239565bfe6eb38fa74c14236",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534497324,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5GjMaZYgw2uKwkZn9YpzGWNFFrMPbKd9Zt5zFHisqJbfTUtR",
+      "endpoint": "https://edge-34.f.tensormesh.app",
+      "account_id": "ce6b3e66433832ab3446671bd1a26a2ba1653d73d3aa32bfc76cee0c54925b07",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534497638,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5CUP9xw98qXMCy6aNafGbM2vsrWVKNQGMz2ba4Zp6XsDSzKs",
+      "endpoint": "https://edge-35.f.tensormesh.app",
+      "account_id": "120eef12ea8be2cdc5bfcf8abcd742e680ecc4bfd47ea6bc1382776aeaeda348",
+      "model_identity_hash": "4bb23f506e35d9c8ce94248d372f3638e4c4cbdac779148c95e70e79aa1b68a0",
+      "issued_at_ms": 1796534497673,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5Dvab7Npvj37qHjUowByzz14qnAw49FeHEyN4U3Tc7Pz71yd",
+      "endpoint": "https://edge-36.f.tensormesh.app",
+      "account_id": "5246095df0692d9347972262b9779eff4e39348a09c579cb598430afb861d445",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534497634,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5Fj9KLjZuXhrvn9atieHoUq24cCF12JJeZKMkAqxxdfvhcsK",
+      "endpoint": "https://edge-37.f.tensormesh.app",
+      "account_id": "a205bb3508a25667b29449d1d159828df4bbdb76aedb05a6e2bf1a4950c7be22",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534499055,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.575",
+        "revision": "6d80f49d4bd4f0cabb3fff86b9b20f3b3af5c0d5"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5DwK6sKmHnThBR8jieZn16XtvLsNrmBwb6ZRtUubz41F1Bh4",
+      "endpoint": "https://edge-38.f.tensormesh.app",
+      "account_id": "52d525f84e1e5c370ec301211ebbc0ca789f85809f50a1ea4118e52c862b4d6b",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534498751,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    },
+    {
+      "miner": "5CXjZWqHyo836Cxskk3Y7QtYfxaHx87XiMW6uMC8tvVK1vHw",
+      "endpoint": "https://edge-39.f.tensormesh.app",
+      "account_id": "149d5ce8fc22a823b88cced789395d204318d18238c68c66ed1c045f88f20025",
+      "model_identity_hash": "df81255a31e974f79961e6726f1596314ca0fb2f0710360be598b4632ae47960",
+      "issued_at_ms": 1796534513358,
+      "ad_valid": true,
+      "info_valid": true,
+      "ready": true,
+      "proof_model_hash": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "proof_precision": 2,
+      "image": {
+        "version": "0.1.537",
+        "revision": "c3ba8d96941a332c6486e56e0642f9b03c273ec3"
+      },
+      "backend": null,
+      "info_error": null
+    }
+  ]
+}
